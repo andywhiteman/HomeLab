@@ -120,7 +120,8 @@ pct config 100
 ```
 
 ### Boot CT 100 & Set Up Samba File Sharing (ie., using a laptop)
- - Click 100 (media-server) -> click Start -> click Console and log in as `root`.
+ - Click 100 (media-server) -> click Start
+ - Once it's started, click "Console" and log in as `root`.
  - Update packages and install Samba + prerequisites:
 ```
 apt update && apt upgrade -y
