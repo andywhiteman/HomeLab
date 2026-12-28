@@ -68,7 +68,7 @@ By default, Proxmox already puts ISO images and Container templates on the local
  - Click CT Templates -> click the Templates button at the top.
  - In the search bar, type debian-12 and select debian-12-standard.
 
-### Create CT 100 (media-server)
+### Create CT 100 (media-server) -- our media server container
  - Click the "Create CT" button in the top-right corner of Proxmox.
  - General:
     - CT ID: 100
@@ -90,8 +90,8 @@ By default, Proxmox already puts ISO images and Container templates on the local
  - Network:
     - Bridge: vmbr0
     - IPv4: Static
-    - IPv4/CIDR: 192.168.178.101/24
-    - Gateway (IPv4): 192.168.178.1
+    - IPv4/CIDR: `192.168.178.101/24`
+    - Gateway (IPv4): `192.168.178.1`
  - DNS: Leave default (use host settings).
  - Confirm: Uncheck "Start after created" and click "Finish"
 The task viewer window will pop-up as it sets up the container, and we will most likely get a warning message like:
@@ -103,10 +103,11 @@ This is fine, as we will enable Nesting next.
  - Go to Options.
  - Double-click Features, check Nesting, and click OK.
 
-### Prepare & Mount the 1TB SSD media storage drive (/dev/sda) into CT 100
+### Prepare & Mount the 1TB SSD media storage drive ( `/dev/sda` ) into CT 100
  - Click on our pve node in the left sidebar -> open Shell (top right).
  - Create the unified /data folder structure on your 1TB SSD (/mnt/pve/media-storage) and set full permissions so both root containers (Jellyfin/Radarr/Sonarr) and UID 1000 containers (Seerr) can read/write smoothly:
  ```
  mkdir -p /mnt/pve/media-storage/data/{torrents/{movies,tv},media/{movies,tv}}
  chmod -R 777 /mnt/pve/media-storage/data
  ```
+ - Mount that folder into CT 100 at `/mnt/media`:
