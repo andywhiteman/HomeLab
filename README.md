@@ -167,3 +167,177 @@ nano /etc/samba/smb.conf
 systemctl restart smbd
 ```
 
+## Media Server - Install Docker & Deploy the Updated Media Stack
+### Install Docker Engine & Docker Compose Plugin (Official Debian Method)
+Inside the 100 (media-server) Console, run these commands to add Docker's official repository and install Docker:
+```
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+
+tee /etc/apt/sources.list.d/docker.sources <<EOF
+Types: deb
+URIs: https://download.docker.com/linux/debian
+Suites: $(. /etc/os-release && echo "$VERSION_CODENAME")
+Components: stable
+Architectures: $(dpkg --print-architecture)
+Signed-By: /etc/apt/keyrings/docker.asc
+EOF
+
+apt update
+apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+```
+ - Verify Docker Compose is installed cleanly:
+```
+docker compose version
+```
+
+
+### Create Config Directories with Proper Ownership
+Now we create the persistent configuration directories on 250GB VM SSD `(/opt/mediastack)` and assign ownership to `1000:1000 (mediauser)`, which satisfies both Seerr's mandatory non-root `1000:1000` requirement and keeps permissions consistent across all containers and our Samba share:
+```
+mkdir -p /opt/mediastack/{jellyfin,seerr,qbittorrent,prowlarr,radarr,sonarr,bazarr}/config
+chown -R 1000:1000 /opt/mediastack
+chown -R 1000:1000 /mnt/media
+```
+
+
+### Create the docker-compose.yml File
+Open the compose file `docker-compose.yml` for editing:
+```
+nano /opt/mediastack/docker-compose.yml
+```
+Copy and paste this verified configuration (note `init: true` and `user: "1000:1000"` on `seerr`, and unified `/data` path mapping across the `*arr` apps so hardlinking/instant moves work without duplicating disk space):
+```
+services:
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin:latest
+    container_name: jellyfin
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/London
+      - JELLYFIN_PublishedServerUrl=http://192.168.178.101:8096
+    volumes:
+      - /opt/mediastack/jellyfin/config:/config
+      - /mnt/media/media:/data/media
+    ports:
+      - 8096:8096
+    restart: unless-stopped
+
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    init: true
+    user: "1000:1000"
+    environment:
+      - LOG_LEVEL=info
+      - TZ=Europe/London
+    volumes:
+      - /opt/mediastack/seerr/config:/app/config
+    ports:
+      - 5055:5055
+    restart: unless-stopped
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:latest
+    container_name: qbittorrent
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/London
+      - WEBUI_PORT=8080
+    volumes:
+      - /opt/mediastack/qbittorrent/config:/config
+      - /mnt/media/torrents:/data/torrents
+    ports:
+      - 8080:8080
+      - 6881:6881
+      - 6881:6881/udp
+    restart: unless-stopped
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/London
+    volumes:
+      - /opt/mediastack/prowlarr/config:/config
+    ports:
+      - 9696:9696
+    restart: unless-stopped
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/London
+    volumes:
+      - /opt/mediastack/radarr/config:/config
+      - /mnt/media:/data
+    ports:
+      - 7878:7878
+    restart: unless-stopped
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/London
+    volumes:
+      - /opt/mediastack/sonarr/config:/config
+      - /mnt/media:/data
+    ports:
+      - 8989:8989
+    restart: unless-stopped
+
+  bazarr:
+    image: lscr.io/linuxserver/bazarr:latest
+    container_name: bazarr
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/London
+    volumes:
+      - /opt/mediastack/bazarr/config:/config
+      - /mnt/media/media:/data/media
+    ports:
+      - 6767:6767
+    restart: unless-stopped
+```
+ - Press `Ctrl + O`, then press `Enter` to save, and `Ctrl + X` to exit nano.
+
+
+### Start the Containers & Grab qBittorrent's Initial Password
+Launch all 7 containers:
+```
+cd /opt/mediastack
+docker compose up -d
+```
+Check that all 7 containers show as being `Up:`:
+```
+docker ps
+```
+Grab `qBittorrent's` temporary password from its startup log (we will change this later):
+```
+docker logs qbittorrent
+```
+ - Change the password by going to Tools -> WebUI
+ - Check `"Bypass authentication for clients on localhost"` and `"Bypass authentication for clients in whitelisted IP subnets"` with `192.168.178.0/24` if you ever want seamless local access without getting locked out
+ - Make sure you scroll all the way down and click `Save`!
+
+### Verify All 7 Web Interfaces on a Laptop
+Open each link in a laptop's browser to confirm it loads cleanly:
+ - Jellyfin: `http://192.168.178.101:8096`
+ - Seerr: `http://192.168.178.101:5055`
+ - qBittorrent: `http://192.168.178.101:8080` (Remember: when changing the password in Tools -> WebUI, scroll all the way down and click `Save`!)
+ - Prowlarr: `http://192.168.178.101:9696`
+ - Radarr: `http://192.168.178.101:7878`
+ - Sonarr: `http://192.168.178.101:8989`
+ - Bazarr: `http://192.168.178.101:6767`
