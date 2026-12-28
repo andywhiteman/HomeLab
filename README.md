@@ -320,7 +320,7 @@ Launch all 7 containers:
 cd /opt/mediastack
 docker compose up -d
 ```
-Check that all 7 containers show as being `Up:`:
+Check that all 7 containers `STATUS` show as being `Up...`:
 ```
 docker ps
 ```
@@ -328,16 +328,60 @@ Grab `qBittorrent's` temporary password from its startup log (we will change thi
 ```
 docker logs qbittorrent
 ```
- - Change the password by going to Tools -> WebUI
- - Check `"Bypass authentication for clients on localhost"` and `"Bypass authentication for clients in whitelisted IP subnets"` with `192.168.178.0/24` if you ever want seamless local access without getting locked out
- - Make sure you scroll all the way down and click `Save`!
 
 ### Verify All 7 Web Interfaces on a Laptop
-Open each link in a laptop's browser to confirm it loads cleanly:
+Open each link in a laptop's browser to confirm it loads cleanly (do NOT set any settings just yet; we do that next. We just need to make sure the web interfaces load first):
  - Jellyfin: `http://192.168.178.101:8096`
  - Seerr: `http://192.168.178.101:5055`
- - qBittorrent: `http://192.168.178.101:8080` (Remember: when changing the password in Tools -> WebUI, scroll all the way down and click `Save`!)
+ - qBittorrent: `http://192.168.178.101:8080`
+    - Change the password by going to Tools -> WebUI
+    - Check `"Bypass authentication for clients on localhost"` and `"Bypass authentication for clients in whitelisted IP subnets"` with `192.168.178.0/24` if you ever want seamless local access without getting locked out
+    - Make sure you scroll all the way down and click `Save`!
  - Prowlarr: `http://192.168.178.101:9696`
  - Radarr: `http://192.168.178.101:7878`
  - Sonarr: `http://192.168.178.101:8989`
  - Bazarr: `http://192.168.178.101:6767`
+
+
+## Media Server - Wiring the Automation Pipeline & Jellyfin Setup
+Since all 7 containers are on the same Docker network and mapped to 192.168.178.101, using 192.168.178.101 for all internal server addresses keeps things simple and consistent.
+Now, we MUST make sure that we follow the next steps in the exact order that we have them here.
+
+### Set Up Jellyfin (`http://192.168.178.101:8096`)
+ - Give the server a name, ie. `Home Media Server`, then click `Next`
+ - Language & Admin User: Select the preferred display language, click `Next`, and create an admin username and password, then click `Next`.
+ - Add Media Libraries:
+    - Click `Add Media Library` -> Content type: `Movies` -> click the `+` next to `Folders` -> select `/data/media/movies` -> click `OK` -> click `OK`.
+    - Click `Add Media Library` -> Content type: `Shows` -> click the `+` next to `Folders` -> select `/data/media/tv` -> click `OK` -> click `OK`.
+    - Click `Next`
+ - Metadata & Remote Access: Set Metadata language as `English/UK`, click `Next`, keep remote connections `unchecked` for now, and click `Next` and then `Finish`.
+ - Smart TV: Whenever you're ready, open our Smart TV's app store, install the Jellyfin app, and connect it to `http://192.168.178.101:8096` using the login details we just created.
+
+
+### Configure qBittorrent (`http://192.168.178.101:8080`)
+ - Click the Gear icon (Options) in the top toolbar -> go to Downloads in the left menu.
+ - Change Default Save Path to: `/data/torrents`
+ - Scroll to the very bottom and click `Save`.
+ - In the left sidebar under `Categories`, right-click `All` (or empty space under `Categories`) -> click `Add Category` and create two categories (leave `Save Path` blank so qBittorrent automatically creates `/data/torrents/movies` and `/data/torrents/tv`):
+    - `movies`
+    - `tv`
+
+### Set Up Radarr (`:7878`) & Sonarr (`:8989`)
+When we first open Radarr (`http://192.168.178.101:7878`) and Sonarr (`http://192.168.178.101:8989`), both will ask to configure `Authentication`:
+ - Set `Authentication Method` to `Forms (Login Page)`, `Authentication Required` to `Enabled`, and enter a username and password.
+
+Once logged into both Radarr and Sonarr, complete these three items in each:
+ - Add Root Folders:
+    - In Radarr (`:7878`): Go to `Settings` -> `Media Management` -> scroll to the bottom -> click `Add Root Folder` -> select `/data/media/movies` -> click `OK`.
+    - In Sonarr (`:8989`): Go to `Settings` -> `Media Management` -> scroll to the bottom -> click `Add Root Folder` -> select `/data/media/tv` -> click `OK`.
+ - Connect qBittorrent as the Download Client (Do this in BOTH Radarr and Sonarr):
+    - Go to `Settings` -> `Download Clients` -> click `+` -> select `qBittorrent`.
+    - Name: `qBittorrent`
+    - Host: `192.168.178.101`
+    - Port: `8080`
+    - Username / Password: Our qBittorrent WebUI credentials.
+    - Category: Enter `movies` (in Radarr) or `tv` (in Sonarr).
+    - Click `Test` (wait for the green checkmark) -> click `Save`.
+ - Copy Both API Keys:
+    - In Radarr, go to `Settings` -> `General` -> copy the API Key (save it in a notepad temporarily).
+    - In Sonarr, go to `Settings` -> `General` -> copy its API Key.
