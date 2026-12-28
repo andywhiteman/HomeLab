@@ -111,3 +111,50 @@ This is fine, as we will enable Nesting next.
  chmod -R 777 /mnt/pve/media-storage/data
  ```
  - Mount that folder into CT 100 at `/mnt/media`:
+`pct set 100 -mp0 /mnt/pve/media-storage/data,mp=/mnt/media`
+ - Verify the mount line (mp0: /mnt/pve/media-storage/data,mp=/mnt/media) appears in the config:
+`pct config 100`
+
+### Boot CT 100 & Set Up Samba File Sharing (ie., using a laptop)
+ - Click 100 (media-server) -> click Start -> click Console and log in as `root`.
+ - Update packages and install Samba + prerequisites:
+```
+apt update && apt upgrade -y
+apt install -y samba ca-certificates curl gnupg nano
+```
+ - Create the `mediauser` account (UID 1000) and set its Samba password for your laptop:
+```
+useradd -m -u 1000 -s /bin/bash mediauser
+smbpasswd -a mediauser
+```
+ - Add the `[MediaDrive]` share to `/etc/samba/smb.conf` :
+```
+cat << 'EOF' >> /etc/samba/smb.conf
+
+[MediaDrive]
+   path = /mnt/media
+   browseable = yes
+   read only = no
+   guest ok = no
+   valid users = mediauser
+   create mask = 0775
+   directory mask = 0775
+EOF
+```
+ - (Optional) If the above didn't work, or you just want to manually edit the `smb.conf` file:
+`nano /etc/samba/smb.conf`
+ - (Optional) Scroll all the way to the bottom of the file (use `Page Down` or arrow keys) and paste this block:
+```
+[MediaDrive]
+   path = /mnt/media
+   browseable = yes
+   read only = no
+   guest ok = no
+   valid users = mediauser
+   create mask = 0775
+   directory mask = 0775
+```
+ - (Optional) Press `Ctrl + O`, then press `Enter` to save, and `Ctrl + X` to exit nano.
+ - Restart Samba and verify the share works from a laptop (\\192.168.178.101\MediaDrive on Windows or smb://192.168.178.101/MediaDrive on macOS):
+`systemctl restart smbd`
+
