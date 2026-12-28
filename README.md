@@ -106,7 +106,7 @@ This is fine, as we will enable Nesting next.
 ### Prepare & Mount the 1TB SSD media storage drive (/dev/sda) into CT 100
  - Click on our pve node in the left sidebar -> open Shell (top right).
  - Create the unified /data folder structure on your 1TB SSD (/mnt/pve/media-storage) and set full permissions so both root containers (Jellyfin/Radarr/Sonarr) and UID 1000 containers (Seerr) can read/write smoothly:
- - '''
- - mkdir -p /mnt/pve/media-storage/data/{torrents/{movies,tv},media/{movies,tv}}
- - chmod -R 777 /mnt/pve/media-storage/data
- - '''
+'''
+mkdir -p /mnt/pve/media-storage/data/{torrents/{movies,tv},media/{movies,tv}}
+chmod -R 777 /mnt/pve/media-storage/data
+'''
