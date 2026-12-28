@@ -15,19 +15,19 @@ This will be used for two things: an on-prem Windows Server setup including Doma
 
 
 ### The Media Server
-This will act as a server for movies to be playable on my smart TV or other endpoint device. We will use Jellyfin as the media server, with various add-ons and extras so that a user can request a movie that isn't currently in the media library, and subtitles will also be downloaded for the movie. The aim is to have as much automation as possible to give the user as clean and trouble-free an experience as possible.
+This will act as a server for movies to be playable on my smart TV or other endpoint devices. We will use Jellyfin as the media server, with various add-ons and extras so that a user can request a movie that isn't currently in the media library, and subtitles will also be downloaded for the movie. The aim is to have as much automation as possible to give the user as clean and trouble-free an experience as possible.
 
 
 ## Initial Proxmox VE Install and Setup
 ### Installing Proxmox VE
-- Download the latest version of Proxmox VE. It will come as an ISO file, so use something like Rufus to create a bootable USB installation stick
+ Download the latest version of Proxmox VE. It will come as an ISO file, so use something like Rufus to create a bootable USB installation stick
 - Using the USB stick, boot from the USB stick to install Proxmox VE
    - Choose "Install Proxmox VE (Graphical)"
    - Target Harddisk: Select the sdb - 250GB SSD. Click Options and ensure the filesystem is set to ext4 (leave the defaults for hdsize, swapsize, etc.).
    - Location & Timezone: Set to United Kingdom / Europe/London.
    - Password & Email: Set a strong root password and enter an email address.
    Management Network Configuration:
-    - Management Interface: Select your wired ethernet adapter.
+    - Management Interface: Select the wired Ethernet adapter.
     - Hostname (FQDN): pve.homelab.local
     - IP Address (CIDR): 192.168.178.100/24 (Note: Check the router's DHCP range to ensure .100 isn't already assigned to another device, or pick a higher unused IP like 192.168.178.200/24).
     - Gateway: 192.168.178.1
@@ -35,4 +35,31 @@ This will act as a server for movies to be playable on my smart TV or other endp
    - Verify Access: Once the installation finishes and the system reboots, unplug the USB drive. On another device, such as a laptop, open a browser and go to https://192.168.178.100:8006 (accept the self-signed certificate warning) and log in with username root and your password.
 
 
-### Proxmox VE Initial Setup
+### Configure Free Update Repositories & Update
+Before creating any VMs or containers, we need to switch Proxmox to the free, non-subscription update repositories (otherwise updates will fail).
+
+ - In the Proxmox web interface, look at the left sidebar under "Datacenter" and click on the node (pve).
+ - Go to Updates -> Repositories.
+ - There will be a few entries enabled, two of which mention https://proxmox.com (one for pve-enterprise and one for ceph). Select each one and click Disable at the top.
+ - Click Add at the top, select No-Subscription from the dropdown, and click Add.
+ - Now go to Updates (just above Repositories) -> click Refresh, wait for it to finish, and then click Upgrade (this opens a terminal window; type Y and hit Enter when prompted to install updates).
+
+
+### Storage Setup
+By default, Proxmox already puts ISO images and Container templates on the local storage (which sits on our first 250GB Proxmox OS SSD), so we don't even have to change anything for that! But now we need to set up the VM storage and Media storage drives.
+
+ - Click on the node (pve) in the left sidebar -> go to Disks.
+ - Identify the two unused drives, sdc and sda (one ~250GB, one ~1TB—their "Usage" column will say No or Unknown).
+ - If either drive has old partitions on it from before, select it and click "Wipe Disk" at the top.
+ - Set up the second 250GB SSD (for VMs):
+    - In the left menu under pve -> Disks, click LVM-Thin.
+    - Click Create: Thinpool at the top.
+    - Select the unused 250GB SSD (sdc), name it vm-storage, leave "Add Storage" checked, and click Create.
+ - Set up the 1TB SSD, sda (strictly for Media File Storage):
+    - In the left menu under pve -> Disks, click Directory.
+    - Click Create: Directory at the top.
+    - Select your 1TB SSD, set Filesystem to ext4, name it media-storage, leave "Add Storage" checked, and click Create.
+    - To ensure nothing else accidentally uses the media drive, go to Datacenter -> Storage, select media-storage, click Edit, and set Content strictly to only "Disk image" (which covers virtual hard drives/mount points for the media container).
+
+
+## Media Server - Architecture & Container Setup
