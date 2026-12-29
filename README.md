@@ -515,14 +515,14 @@ docker compose stop
 # Media Server Quality of Life additions
 ## Jellyfin Plugins
 ### Adding Extra Plugin Repositories
-Here are the exact steps to add extra plugin repositories, with an example for a recommended plugin:
- - Open Jellyfin (`http://192.168.178.101:8096`) -> click the menu icon (top-left) -> `Dashboard` -> Plugins.
- - Click `Repositories` (or Manage Repositories at the top) -> click `+` (Add).
+Here are the exact steps to add extra plugin repositories, as an example for a recommended plugin:
+ - Open Jellyfin (`http://192.168.178.101:8096`) -> click the menu icon (top-left) -> `Dashboard` -> `Plugins`.
+ - Click `Manage Repositories` at the top -> click `+ New  Repository`.
  - Enter these exact details:
     - Repository Name: `Intro Skipper`
     - Repository URL: `https://intro-skipper.org/manifest.json` (Note: If that URL ever fails to load the catalog, use `https://manifest.intro-skipper.org/manifest.json` instead).
- - Click `Save / Add`.
- - Now switch over to the Catalog tab -> scroll down to `Intro Skipper` -> click it and click `Install`.
+ - Click `Add`.
+ - Now switch over to the Catalog tab by click the `<-` back arrow or click `Plugins` on the left -> scroll down to `Intro Skipper` -> click it and click `Install`.
  - Restart Jellyfin so the plugin loads: go to `Dashboard` (main screen) and click `Restart` (or run docker restart jellyfin in your container terminal).
  - After Jellyfin restarts, go back to `Dashboard` -> `Plugins` to verify `Intro Skipper` says `Active`, then go to `Dashboard` -> `Scheduled Tasks` and run `Detect Introductions` (or let it run automatically whenever new TV episodes are added).
 
