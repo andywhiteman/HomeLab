@@ -465,4 +465,48 @@ docker compose up -d
  - Click `Finish Setup`
 
 
-## Media Server - GPU Transcoding
+## Starting and Stopping Proxmox and the Media Server
+We can shut down the entire machine with one click in Proxmox, and tomorrow just press the physical power button on the desktop/server. Because we added `restart: unless-stopped` to all our Docker containers, we just need to enable one checkbox in Proxmox so `100 (media-server)` boots automatically when we turn the PC back on.
+
+### One-Time Setup: Make the Media Server Auto-Start on Boot
+Do this once right now so we never have to manually start `CT 100` when we power on the PC/server:
+ - In the Proxmox web interface (`https://192.168.178.100:8006`), click on `100 (media-server)` in the left sidebar.
+ - Click `Options` in the middle menu.
+ - Double-click `Start` at boot.
+ - Check the box for `Start at boot` and click `OK`.
+
+### How to Shut Down (Safe Clean Shutdown)
+Never just hold the physical power button to turn it off—always shut down through Proxmox so the databases and 1TB SSD flush all data safely:
+ - Open `https://192.168.178.100:8006` on your laptop (or phone).
+ - Click on the `pve` node in the left sidebar.
+ - Click the `Shutdown` button in the top-right corner and confirm `Yes`.
+	   - What happens automatically: Proxmox sends a clean shutdown signal to `100 (media-server)` (which cleanly stops Docker and all 8 containers), unmounts your SSDs, and powers off the desktop completely.
+(Alternative quick method: You can also briefly press—not hold—the physical power button on the desktop tower, which sends an ACPI shutdown signal that tells Proxmox to perform that exact same clean shutdown).
+
+### How to Start Everything Back Up Tomorrow
+ - Press the physical power button on the desktop PC/server.
+ - Wait about 60–90 seconds for Proxmox to boot, start `100 (media-server)`, and launch all 8 Docker containers automatically.
+ - Open the `Jellyfin app` on your Smart TV or visit `http://192.168.178.101:5055` (Seerr) on your phone/laptop—everything will be live and ready without you having to log into Proxmox at all
+
+If, for some reason, the Docker containers do not auto-start:
+ - Go to `100 (media-server)` -> `Console`:
+```
+cd /opt/mediastack
+docker compose up -d
+```
+ - Check which containers are currently running:
+```
+docker ps
+```
+ - Restart all containers (useful if one ever glitches):
+```
+cd /opt/mediastack
+docker compose restart
+```
+ - Stop all containers manually (without shutting down `CT 100`):
+```
+cd /opt/mediastack
+docker compose stop
+```
+
+**As long as you checked Start at boot on 100 (media-server) in Proxmox, pressing the desktop's power button boots Proxmox -> boots CT 100 -> starts the Docker service -> automatically launches all 8 containers in about 60 seconds.**
