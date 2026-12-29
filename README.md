@@ -385,3 +385,84 @@ Once logged into both Radarr and Sonarr, complete these three items in each:
  - Copy Both API Keys:
     - In Radarr, go to `Settings` -> `General` -> copy the API Key (save it in a notepad temporarily).
     - In Sonarr, go to `Settings` -> `General` -> copy its API Key.
+
+###  Set up FlareSolverr!
+It was at this stage that I realised that while setting up Indexers, a lot of them used Cloudflare for DDoS protection, and we need to use FlareSolverr to access them.
+*(Note: Also keep in mind that UK ISPs block domains like 1337x.to at the DNS level—if FlareSolverr still hits a block page on 1337x.to, you can change the indexer's Base URL inside Prowlarr's dropdown to one of its official mirror domains like 1337x.st or x1337x.ws).*
+
+**Add FlareSolverr to /opt/mediastack/docker-compose.yml**
+In our 100 (media-server) Console, open the compose file:
+```
+nano /opt/mediastack/docker-compose.yml
+```
+Scroll to the very bottom and add the flaresolverr service (make sure its indentation matches the other services like bazarr:):
+```
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr
+    environment:
+      - LOG_LEVEL=info
+      - TZ=Europe/London
+    ports:
+      - 8191:8191
+    restart: unless-stopped
+```
+Save and exit (`Ctrl + O`, `Enter`, `Ctrl + X`).
+
+**Start FlareSolverr**
+```
+cd /opt/mediastack
+docker compose up -d
+```
+
+
+### Set Up Prowlarr (`http://192.168.178.101:9696`) 
+ - Complete the initial `Authentication` prompt (`Forms login` + username/password).
+ - In Prowlarr, go to `Settings` -> `Indexers` -> click `+` under `Indexer Proxies` -> select `FlareSolverr`.
+ - Fill in:
+    - Name: `FlareSolverr`
+    - Tags: Type `flaresolverr` and press `Enter` (**Important: Prowlarr uses tags to know which indexers should use the proxy**).
+    - Host: `http://192.168.178.101:8191`
+ - Click `Test` (wait for the green checkmark) -> click `Save`.
+
+ - Add Torrent Indexers and Tag Your Cloudflare-Protected Indexers:
+    - Go to `Indexers` -> click `Add Indexer`
+    - Filter by `Protocol`: `Torrent` and `nzb` (Private): Public (e.g., 1337x, EZTV, YTS, The Pirate Bay). Click one, click Test, and click Save (add 2 or 3). *(Note: In the UK, some ISPs block public torrent domains at the DNS/router level—if Test fails on a site, try another indexer or maybe we should try to route through a VPN/custom DNS)*.
+    - In the `Tags` field at the bottom, type `flaresolverr` and select it.
+    - Click `Test` -> `Save`.
+  
+ - Connect Prowlarr to Radarr & Sonarr:
+    - Go to `Settings` -> `Apps` -> Under Applications click `+` -> select `Radarr`:
+       - Sync Level: `Full Sync`
+       - Prowlarr Server: `http://192.168.178.101:9696`
+       - Radarr Server: `http://192.168.178.101:7878`
+       - API Key: Paste your Radarr API Key -> click `Test` -> `Save`.
+    - Click `+` again -> select `Sonarr`:
+       - Sync Level: `Full Sync`
+       - Prowlarr Server: `http://192.168.178.101:9696`
+       - Sonarr Server: `http://192.168.178.101:8989`
+       - API Key: Paste your Sonarr API Key -> click `Test` -> `Save`.
+
+### Set Up Bazarr (`http://192.168.178.101:6767`)
+ - Go to `Settings` -> `Languages`:
+    - Under `Languages Filter`, select `English` and click `Save` at the top-left.
+    - Under `Languages` -> `Profiles`, click `Create Profile` -> Name: `English` -> click `Add Language` -> select `English` (if not already there) -> click `Apply` and then `Save`.
+    - Scroll down to `Default Languages Profile` and set both `Series` and `Movies` to our new `English` profile, then click `Save` at the top-left of the page.
+ - Go to `Settings` -> `Providers` -> click `+` and add subtitle sources (e.g., `OpenSubtitles.com` — requires a free account — plus `Podnapisi` or `Supersubtitles`). Click `Save` at the top-left.
+ - Connect Radarr and Sonarr:
+    - Go to `Settings` -> `Library` -> `Sonarr` -> toggle `Enabled ON` -> Address: `192.168.178.101`, Port: `8989`, paste your Sonarr API Key -> click `Test` -> click `Save` at the top-left.
+    - Go to `Settings` -> `Library` -> `Radarr` -> toggle `Enabled ON` -> Address: `192.168.178.101`, Port: `7878`, paste your Radarr API Key -> click `Test` -> click `Save` at the top-left.
+
+### Set Up Seerr (`http://192.168.178.101:5055`)
+ - On the welcome screen, choose `Configure Jellyfin`:
+    - Jellyfin URL: http:// `192.168.178.101` Port `8096`
+    - - Email address: `admin@homelab.local` *(we NEED to set an email address here to create our local admin profile even though it isn't used by Jellyfin; leaving it blank or typing just a username keeps the Sign In button greyed out.)*
+    - Sign in with the Jellyfin admin account we created
+ - Click `Sync Libraries`, toggle `Movies` and `Shows` to `ON`, and click `Continue`.
+ - Add Radarr & Sonarr:
+    - Click `Add Radarr Server` -> check `Default Server` -> Server Name: `Radarr`, Hostname/IP: `192.168.178.101`, Port: `7878`, paste your Radarr API Key -> click `Test` -> set Quality Profile `(Any or HD-1080p)` and Root Folder (`/data/media/movies`) -> click `Save`.
+    - Click Add `Sonarr Server` -> check `Default Server` -> Server Name: `Sonarr,` Hostname/IP: `192.168.178.101`, Port: `8989`, paste your Sonarr API Key -> click `Test` -> set Quality Profile `(Any or HD-1080p)` and Root Folder (`/data/media/tv`) -> click `Save`.
+ - Click `Finish Setup`
+
+
+## Media Server - GPU Transcoding
