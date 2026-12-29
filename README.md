@@ -483,11 +483,12 @@ Never just hold the physical power button to turn it off—always shut down thro
 	   - What happens automatically: Proxmox sends a clean shutdown signal to `100 (media-server)` (which cleanly stops Docker and all 8 containers), unmounts your SSDs, and powers off the desktop completely.
 (Alternative quick method: You can also briefly press—not hold—the physical power button on the desktop tower, which sends an ACPI shutdown signal that tells Proxmox to perform that exact same clean shutdown).
 
-### How to Start Everything Back Up Tomorrow
+### How to Start Everything Back Up
  - Press the physical power button on the desktop PC/server.
  - Wait about 60–90 seconds for Proxmox to boot, start `100 (media-server)`, and launch all 8 Docker containers automatically.
  - Open the `Jellyfin app` on your Smart TV or visit `http://192.168.178.101:5055` (Seerr) on your phone/laptop—everything will be live and ready without you having to log into Proxmox at all
 
+### Useful commands and notes
 If, for some reason, the Docker containers do not auto-start:
  - Go to `100 (media-server)` -> `Console`:
 ```
