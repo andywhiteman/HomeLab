@@ -18,8 +18,8 @@ This will be used for two things: an on-prem Windows Server setup including Doma
 This will act as a server for movies to be playable on my smart TV or other endpoint devices. We will use Jellyfin as the media server, with various add-ons and extras so that a user can request a movie that isn't currently in the media library, and subtitles will also be downloaded for the movie. The aim is to have as much automation as possible to give the user as clean and trouble-free an experience as possible.
 
 
-## Initial Proxmox VE Install and Setup
-### Installing Proxmox VE
+# Initial Proxmox VE Install and Setup
+## Installing Proxmox VE
  Download the latest version of Proxmox VE. It will come as an ISO file, so use something like Rufus to create a bootable USB installation stick
 - Using the USB stick, boot from the USB stick to install Proxmox VE
    - Choose "Install Proxmox VE (Graphical)"
@@ -35,7 +35,7 @@ This will act as a server for movies to be playable on my smart TV or other endp
    - Verify Access: Once the installation finishes and the system reboots, unplug the USB drive. On another device, such as a laptop, open a browser and go to https://192.168.178.100:8006 (accept the self-signed certificate warning) and log in with username root and your password.
 
 
-### Configure Free Update Repositories & Update
+## Configure Free Update Repositories & Update
 Before creating any VMs or containers, we need to switch Proxmox to the free, non-subscription update repositories (otherwise updates will fail).
 
  - In the Proxmox web interface, look at the left sidebar under "Datacenter" and click on the node (pve).
@@ -45,7 +45,7 @@ Before creating any VMs or containers, we need to switch Proxmox to the free, no
  - Now go to Updates (just above Repositories) -> click Refresh, wait for it to finish, and then click Upgrade (this opens a terminal window; type Y and hit Enter when prompted to install updates).
 
 
-### Storage Setup
+## Storage Setup
 By default, Proxmox already puts ISO images and Container templates on the local storage (which sits on our first 250GB Proxmox OS SSD), so we don't even have to change anything for that! But now we need to set up the VM storage and Media storage drives.
 
  - Click on the node (pve) in the left sidebar -> go to Disks.
@@ -62,13 +62,13 @@ By default, Proxmox already puts ISO images and Container templates on the local
     - To ensure nothing else accidentally uses the media drive, go to Datacenter -> Storage, select media-storage, click Edit, and set Content strictly to only "Disk image" (which covers virtual hard drives/mount points for the media container).
 
 
-## Media Server - Architecture & Container Setup
-### Download Debian 12 Container Template
+# Media Server - Architecture & Container Setup
+## Download Debian 12 Container Template
  - Click on local (under the pve node in the left sidebar).
  - Click CT Templates -> click the Templates button at the top.
  - In the search bar, type debian-12 and select debian-12-standard.
 
-### Create CT 100 (media-server) -- our media server container
+## Create CT 100 (media-server) -- our media server container
  - Click the "Create CT" button in the top-right corner of Proxmox.
  - General:
     - CT ID: 100
@@ -98,12 +98,12 @@ The task viewer window will pop-up as it sets up the container, and we will most
  - WARN: Systemd 252 detected. You may need to enable nesting.
 This is fine, as we will enable Nesting next.
 
-### Enable Nesting (Required for Docker)
+## Enable Nesting (Required for Docker)
  - Click on 100 (media-server) in the left sidebar (under our pve node)
  - Go to Options.
  - Double-click Features, check Nesting, and click OK.
 
-### Prepare & Mount the 1TB SSD media storage drive ( `/dev/sda` ) into CT 100
+## Prepare & Mount the 1TB SSD media storage drive ( `/dev/sda` ) into CT 100
  - Click on our pve node in the left sidebar -> open Shell (top right).
  - Create the unified /data folder structure on your 1TB SSD (/mnt/pve/media-storage) and set full permissions so both root containers (Jellyfin/Radarr/Sonarr) and UID 1000 containers (Seerr) can read/write smoothly:
  ```
@@ -119,7 +119,7 @@ pct set 100 -mp0 /mnt/pve/media-storage/data,mp=/mnt/media
 pct config 100
 ```
 
-### Boot CT 100 & Set Up Samba File Sharing (ie., using a laptop)
+## Boot CT 100 & Set Up Samba File Sharing (ie., using a laptop)
  - Click 100 (media-server) -> click Start
  - Once it's started, click "Console" and log in as `root`.
  - Update packages and install Samba + prerequisites:
@@ -167,8 +167,8 @@ nano /etc/samba/smb.conf
 systemctl restart smbd
 ```
 
-## Media Server - Install Docker & Deploy the Updated Media Stack
-### Install Docker Engine & Docker Compose Plugin (Official Debian Method)
+# Media Server - Install Docker & Deploy the Updated Media Stack
+## Install Docker Engine & Docker Compose Plugin (Official Debian Method)
 Inside the 100 (media-server) Console, run these commands to add Docker's official repository and install Docker:
 ```
 install -m 0755 -d /etc/apt/keyrings
@@ -193,7 +193,7 @@ docker compose version
 ```
 
 
-### Create Config Directories with Proper Ownership
+## Create Config Directories with Proper Ownership
 Now we create the persistent configuration directories on 250GB VM SSD `(/opt/mediastack)` and assign ownership to `1000:1000 (mediauser)`, which satisfies both Seerr's mandatory non-root `1000:1000` requirement and keeps permissions consistent across all containers and our Samba share:
 ```
 mkdir -p /opt/mediastack/{jellyfin,seerr,qbittorrent,prowlarr,radarr,sonarr,bazarr}/config
@@ -202,7 +202,7 @@ chown -R 1000:1000 /mnt/media
 ```
 
 
-### Create the docker-compose.yml File
+## Create the docker-compose.yml File
 Open the compose file `docker-compose.yml` for editing:
 ```
 nano /opt/mediastack/docker-compose.yml
@@ -314,7 +314,7 @@ services:
  - Press `Ctrl + O`, then press `Enter` to save, and `Ctrl + X` to exit nano.
 
 
-### Start the Containers & Grab qBittorrent's Initial Password
+## Start the Containers & Grab qBittorrent's Initial Password
 Launch all 7 containers:
 ```
 cd /opt/mediastack
@@ -329,7 +329,7 @@ Grab `qBittorrent's` temporary password from its startup log (we will change thi
 docker logs qbittorrent
 ```
 
-### Verify All 7 Web Interfaces on a Laptop
+## Verify All 7 Web Interfaces on a Laptop
 Open each link in a laptop's browser to confirm it loads cleanly (do NOT set any settings just yet; we do that next. We just need to make sure the web interfaces load first):
  - Jellyfin: `http://192.168.178.101:8096`
  - Seerr: `http://192.168.178.101:5055`
@@ -343,11 +343,11 @@ Open each link in a laptop's browser to confirm it loads cleanly (do NOT set any
  - Bazarr: `http://192.168.178.101:6767`
 
 
-## Media Server - Wiring the Automation Pipeline & Jellyfin Setup
+# Media Server - Wiring the Automation Pipeline & Jellyfin Setup
 Since all 7 containers are on the same Docker network and mapped to 192.168.178.101, using 192.168.178.101 for all internal server addresses keeps things simple and consistent.
 Now, we MUST make sure that we follow the next steps in the exact order that we have them here.
 
-### Set Up Jellyfin (`http://192.168.178.101:8096`)
+## Set Up Jellyfin (`http://192.168.178.101:8096`)
  - Give the server a name, ie. `Home Media Server`, then click `Next`
  - Language & Admin User: Select the preferred display language, click `Next`, and create an admin username and password, then click `Next`.
  - Add Media Libraries:
@@ -358,7 +358,7 @@ Now, we MUST make sure that we follow the next steps in the exact order that we 
  - Smart TV: Whenever you're ready, open our Smart TV's app store, install the Jellyfin app, and connect it to `http://192.168.178.101:8096` using the login details we just created.
 
 
-### Configure qBittorrent (`http://192.168.178.101:8080`)
+## Configure qBittorrent (`http://192.168.178.101:8080`)
  - Click the Gear icon (Options) in the top toolbar -> go to Downloads in the left menu.
  - Change Default Save Path to: `/data/torrents`
  - Scroll to the very bottom and click `Save`.
@@ -366,7 +366,7 @@ Now, we MUST make sure that we follow the next steps in the exact order that we 
     - `movies`
     - `tv`
 
-### Set Up Radarr (`:7878`) & Sonarr (`:8989`)
+## Set Up Radarr (`:7878`) & Sonarr (`:8989`)
 When we first open Radarr (`http://192.168.178.101:7878`) and Sonarr (`http://192.168.178.101:8989`), both will ask to configure `Authentication`:
  - Set `Authentication Method` to `Forms (Login Page)`, `Authentication Required` to `Enabled`, and enter a username and password.
 
@@ -386,11 +386,11 @@ Once logged into both Radarr and Sonarr, complete these three items in each:
     - In Radarr, go to `Settings` -> `General` -> copy the API Key (save it in a notepad temporarily).
     - In Sonarr, go to `Settings` -> `General` -> copy its API Key.
 
-###  Set up FlareSolverr!
+##  Set up FlareSolverr!
 It was at this stage that I realised that while setting up Indexers, a lot of them used Cloudflare for DDoS protection, and we need to use FlareSolverr to access them.
 *(Note: Also keep in mind that UK ISPs block domains like 1337x.to at the DNS level—if FlareSolverr still hits a block page on 1337x.to, you can change the indexer's Base URL inside Prowlarr's dropdown to one of its official mirror domains like 1337x.st or x1337x.ws).*
 
-**Add FlareSolverr to /opt/mediastack/docker-compose.yml**
+### Add FlareSolverr to /opt/mediastack/docker-compose.yml**
 In our 100 (media-server) Console, open the compose file:
 ```
 nano /opt/mediastack/docker-compose.yml
@@ -409,14 +409,14 @@ Scroll to the very bottom and add the flaresolverr service (make sure its indent
 ```
 Save and exit (`Ctrl + O`, `Enter`, `Ctrl + X`).
 
-**Start FlareSolverr**
+### Start FlareSolverr
 ```
 cd /opt/mediastack
 docker compose up -d
 ```
 
 
-### Set Up Prowlarr (`http://192.168.178.101:9696`) 
+## Set Up Prowlarr (`http://192.168.178.101:9696`) 
  - Complete the initial `Authentication` prompt (`Forms login` + username/password).
  - In Prowlarr, go to `Settings` -> `Indexers` -> click `+` under `Indexer Proxies` -> select `FlareSolverr`.
  - Fill in:
@@ -443,7 +443,7 @@ docker compose up -d
        - Sonarr Server: `http://192.168.178.101:8989`
        - API Key: Paste your Sonarr API Key -> click `Test` -> `Save`.
 
-### Set Up Bazarr (`http://192.168.178.101:6767`)
+## Set Up Bazarr (`http://192.168.178.101:6767`)
  - Go to `Settings` -> `Languages`:
     - Under `Languages Filter`, select `English` and click `Save` at the top-left.
     - Under `Languages` -> `Profiles`, click `Create Profile` -> Name: `English` -> click `Add Language` -> select `English` (if not already there) -> click `Apply` and then `Save`.
@@ -453,7 +453,7 @@ docker compose up -d
     - Go to `Settings` -> `Library` -> `Sonarr` -> toggle `Enabled ON` -> Address: `192.168.178.101`, Port: `8989`, paste your Sonarr API Key -> click `Test` -> click `Save` at the top-left.
     - Go to `Settings` -> `Library` -> `Radarr` -> toggle `Enabled ON` -> Address: `192.168.178.101`, Port: `7878`, paste your Radarr API Key -> click `Test` -> click `Save` at the top-left.
 
-### Set Up Seerr (`http://192.168.178.101:5055`)
+## Set Up Seerr (`http://192.168.178.101:5055`)
  - On the welcome screen, choose `Configure Jellyfin`:
     - Jellyfin URL: http:// `192.168.178.101` Port `8096`
     - - Email address: `admin@homelab.local` *(we NEED to set an email address here to create our local admin profile even though it isn't used by Jellyfin; leaving it blank or typing just a username keeps the Sign In button greyed out.)*
@@ -465,17 +465,17 @@ docker compose up -d
  - Click `Finish Setup`
 
 
-## Starting and Stopping Proxmox and the Media Server
+# Starting and Stopping Proxmox and the Media Server
 We can shut down the entire machine with one click in Proxmox, and later just press the physical power button on the desktop/server. Because we added `restart: unless-stopped` to all our Docker containers, we just need to enable one checkbox in Proxmox so `100 (media-server)` boots automatically when we turn the PC/server back on.
 
-### One-Time Setup: Make the Media Server Auto-Start on Boot
+## One-Time Setup: Make the Media Server Auto-Start on Boot
 Do this once right now so we never have to manually start `CT 100` when we power on the PC/server:
  - In the Proxmox web interface (`https://192.168.178.100:8006`), click on `100 (media-server)` in the left sidebar.
  - Click `Options` in the middle menu.
  - Double-click `Start` at boot.
  - Check the box for `Start at boot` and click `OK`.
 
-### How to Shut Down (Safe Clean Shutdown)
+## How to Shut Down (Safe Clean Shutdown)
 Never just hold the physical power button to turn it off—always shut down through Proxmox so the databases and 1TB SSD flush all data safely:
  - Open `https://192.168.178.100:8006` on a laptop (or phone).
  - Click on the `pve` node in the left sidebar.
@@ -483,12 +483,12 @@ Never just hold the physical power button to turn it off—always shut down thro
     - What happens automatically: Proxmox sends a clean shutdown signal to `100 (media-server)` (which cleanly stops Docker and all 8 containers), unmounts the SSDs, and powers off the desktop/server completely.
 (Alternative quick method: We can also briefly press—**not hold**—the physical power button on the desktop/server tower, which sends an ACPI shutdown signal that tells Proxmox to perform that exact same clean shutdown).
 
-### How to Start Everything Back Up
+## How to Start Everything Back Up
  - Press the physical power button on the desktop PC/server.
  - Wait about 60–90 seconds for Proxmox to boot, start `100 (media-server)`, and it will launch all 8 Docker containers automatically.
  - Open the `Jellyfin app` on the Smart TV or visit `http://192.168.178.101:5055` (Seerr) on a phone/laptop — everything will be live and ready without having to log into Proxmox at all
 
-### Useful commands and notes
+## Useful commands and notes
 If, for some reason, the Docker containers do not auto-start:
  - Go to `100 (media-server)` -> `Console`:
 ```
