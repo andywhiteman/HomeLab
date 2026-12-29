@@ -485,8 +485,8 @@ Never just hold the physical power button to turn it off—always shut down thro
 
 ### How to Start Everything Back Up
  - Press the physical power button on the desktop PC/server.
- - Wait about 60–90 seconds for Proxmox to boot, start `100 (media-server)`, and launch all 8 Docker containers automatically.
- - Open the `Jellyfin app` on your Smart TV or visit `http://192.168.178.101:5055` (Seerr) on your phone/laptop—everything will be live and ready without you having to log into Proxmox at all
+ - Wait about 60–90 seconds for Proxmox to boot, start `100 (media-server)`, and it will launch all 8 Docker containers automatically.
+ - Open the `Jellyfin app` on the Smart TV or visit `http://192.168.178.101:5055` (Seerr) on a phone/laptop — everything will be live and ready without having to log into Proxmox at all
 
 ### Useful commands and notes
 If, for some reason, the Docker containers do not auto-start:
