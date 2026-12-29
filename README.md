@@ -466,7 +466,7 @@ docker compose up -d
 
 
 ## Starting and Stopping Proxmox and the Media Server
-We can shut down the entire machine with one click in Proxmox, and tomorrow just press the physical power button on the desktop/server. Because we added `restart: unless-stopped` to all our Docker containers, we just need to enable one checkbox in Proxmox so `100 (media-server)` boots automatically when we turn the PC back on.
+We can shut down the entire machine with one click in Proxmox, and later just press the physical power button on the desktop/server. Because we added `restart: unless-stopped` to all our Docker containers, we just need to enable one checkbox in Proxmox so `100 (media-server)` boots automatically when we turn the PC/server back on.
 
 ### One-Time Setup: Make the Media Server Auto-Start on Boot
 Do this once right now so we never have to manually start `CT 100` when we power on the PC/server:
@@ -477,11 +477,11 @@ Do this once right now so we never have to manually start `CT 100` when we power
 
 ### How to Shut Down (Safe Clean Shutdown)
 Never just hold the physical power button to turn it off—always shut down through Proxmox so the databases and 1TB SSD flush all data safely:
- - Open `https://192.168.178.100:8006` on your laptop (or phone).
+ - Open `https://192.168.178.100:8006` on a laptop (or phone).
  - Click on the `pve` node in the left sidebar.
  - Click the `Shutdown` button in the top-right corner and confirm `Yes`.
-	   - What happens automatically: Proxmox sends a clean shutdown signal to `100 (media-server)` (which cleanly stops Docker and all 8 containers), unmounts your SSDs, and powers off the desktop completely.
-(Alternative quick method: You can also briefly press—not hold—the physical power button on the desktop tower, which sends an ACPI shutdown signal that tells Proxmox to perform that exact same clean shutdown).
+    - What happens automatically: Proxmox sends a clean shutdown signal to `100 (media-server)` (which cleanly stops Docker and all 8 containers), unmounts the SSDs, and powers off the desktop/server completely.
+(Alternative quick method: We can also briefly press—**not hold**—the physical power button on the desktop/server tower, which sends an ACPI shutdown signal that tells Proxmox to perform that exact same clean shutdown).
 
 ### How to Start Everything Back Up
  - Press the physical power button on the desktop PC/server.
