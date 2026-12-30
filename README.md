@@ -488,7 +488,8 @@ Never just hold the physical power button to turn it off—always shut down thro
  - Wait about 60–90 seconds for Proxmox to boot, start `100 (media-server)`, and it will launch all 8 Docker containers automatically.
  - Open the `Jellyfin app` on the Smart TV or visit `http://192.168.178.101:5055` (Seerr) on a phone/laptop — everything will be live and ready without having to log into Proxmox at all
 
-## Useful commands and notes
+# Useful notes
+### Useful Commands
 If, for some reason, the Docker containers do not auto-start:
  - Go to `100 (media-server)` -> `Console`:
 ```
@@ -509,8 +510,25 @@ docker compose restart
 cd /opt/mediastack
 docker compose stop
 ```
-
 **As long as you checked Start at boot on 100 (media-server) in Proxmox, pressing the desktop's power button boots Proxmox -> boots CT 100 -> starts the Docker service -> automatically launches all 8 containers in about 60 seconds.**
+
+
+## Copying files manually to the MediaDrive share to show up in Jellyfin correctly
+If we copy movies/series files manually to the Media drive, Jellyfin will pick up the movie automatically, but Radarr will NOT automatically organize or rename loose files dropped directly into `media/movies`.
+
+### Droping Files Straight into `media/movies` (NOT recommended)
+ - `Jellyfin`: Watches `media/movies` in real time. As long as the filename is reasonably recognizable (e.g., `Inception (2010).mkv`), Jellyfin will scan it, fetch the poster/genres, and show it on the TV app within a minute — even if it isn't inside its own subfolder.
+ - `Radarr`: Only auto-imports from the download folder (`torrents/movies`), not from its own root folder (`media/movies`). If we drop a loose `.mkv` file into `media/movies`, Radarr won't create a clean `Movie Title (Year)/Movie Title (Year).mkv` folder for it unless you trigger a manual import.
+
+### The Best Way to Manually Add Movies/Series to the MediaDrive share
+If we have movie files to copy that we want Radarr to cleanly rename, organize into proper subfolders, track in our library, and pass to Bazarr for subtitles:
+ - Copy the movie files into `MediaDrive\torrents\movies` (instead of `media\movies`) using a laptop and the MediaDrive share.
+ - Open Radarr (`http://192.168.178.101:7878`) -> go to `Wanted` -> `Manual Import` (or `Movies` -> `Library Import` if you already dropped them in `media/movies`).
+ - Browse to `/data/torrents/movies` -> click `Interactive Import` (or `Quick Import`).
+ - Radarr will match the movie title, create the proper Movie Name (Year) folder inside `/data/media/movies`, rename the file cleanly, remove the file from `torrents/movies`, and immediately notify Jellyfin and Bazarr.
+
+For TV shows, the exact same workflow applies in Sonarr (:8989) using `MediaDrive\torrents\tv` -> `Wanted` -> `Manual Import`.
+
 
 # Media Server Quality of Life additions
 ## Jellyfin Plugins
