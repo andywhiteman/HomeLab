@@ -489,6 +489,16 @@ Never just hold the physical power button to turn it off—always shut down thro
  - Open the `Jellyfin app` on the Smart TV or visit `http://192.168.178.101:5055` (Seerr) on a phone/laptop — everything will be live and ready without having to log into Proxmox at all
 
 # Useful notes
+### Files note downloading initially to the `torrent/movies` , `torrent/tv` folders.
+This usually happens when the correct folder isn't set in qBittorrent for a category, or when Torrent Management Mode is set to Manual.
+ - To set the correct Category settings:
+    - On the left under `Categories` make sure you have both `tv` and `movies` categories.
+    - Right-click `tv` or `movies` and click `Edit Category...`
+    - In `Save path` set to `/data/torrents/movies` and `/data/torrents/tv`, respectively
+    - Click `OK`
+ - To set the correct management mode:
+     - Click the gear icon -> `Downloads` tab -> In the `Save Management` section, set `Default Torrent Management Mode` to `Automatic`
+
 ### Useful Commands
 If, for some reason, the Docker containers do not auto-start:
  - Go to `100 (media-server)` -> `Console`:
