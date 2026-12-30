@@ -489,17 +489,7 @@ Never just hold the physical power button to turn it off—always shut down thro
  - Open the `Jellyfin app` on the Smart TV or visit `http://192.168.178.101:5055` (Seerr) on a phone/laptop — everything will be live and ready without having to log into Proxmox at all
 
 # Useful notes
-### Files not downloading to the `torrent/movies` , `torrent/tv` folders.
-This usually happens when the correct folder isn't set in qBittorrent for a category, or when Torrent Management Mode is set to Manual.
- - To set the correct Category settings:
-    - On the left under `Categories` make sure you have both `tv` and `movies` categories.
-    - Right-click `tv` or `movies` and click `Edit Category...`
-    - In `Save path` set to `/data/torrents/movies` and `/data/torrents/tv`, respectively
-    - Click `OK`
- - To set the correct management mode:
-     - Click the gear icon -> `Downloads` tab -> In the `Save Management` section, set `Default Torrent Management Mode` to `Automatic`
-
-### Useful Commands
+## Useful Commands
 If, for some reason, the Docker containers do not auto-start:
  - Go to `100 (media-server)` -> `Console`:
 ```
@@ -522,7 +512,16 @@ docker compose stop
 ```
 **As long as you checked Start at boot on 100 (media-server) in Proxmox, pressing the desktop's power button boots Proxmox -> boots CT 100 -> starts the Docker service -> automatically launches all 8 containers in about 60 seconds.**
 
-
+## Files not downloading to the `torrent/movies` , `torrent/tv` folders.
+This usually happens when the correct folder isn't set in qBittorrent for a category, or when Torrent Management Mode is set to Manual.
+ - To set the correct Category settings:
+    - On the left under `Categories` make sure you have both `tv` and `movies` categories.
+    - Right-click `tv` or `movies` and click `Edit Category...`
+    - In `Save path` set to `/data/torrents/movies` and `/data/torrents/tv`, respectively
+    - Click `OK`
+ - To set the correct management mode:
+     - Click the gear icon -> `Downloads` tab -> In the `Save Management` section, set `Default Torrent Management Mode` to `Automatic`
+ 
 ## Copying files manually to the MediaDrive share to show up in Jellyfin correctly
 If we copy movies/series files manually to the Media drive, Jellyfin will pick up the movie automatically, but Radarr will NOT automatically organize or rename loose files dropped directly into `media/movies`.
 
@@ -534,8 +533,19 @@ If we copy movies/series files manually to the Media drive, Jellyfin will pick u
 If we have movie files to copy that we want Radarr to cleanly rename, organize into proper subfolders, track in our library, and pass to Bazarr for subtitles:
  - Copy the movie files into `MediaDrive\torrents\movies` (instead of `media\movies`) using a laptop and the MediaDrive share.
  - Open Radarr (`http://192.168.178.101:7878`) -> go to `Wanted` -> `Manual Import` (or `Movies` -> `Library Import` if you already dropped them in `media/movies`).
- - Browse to `/data/torrents/movies` -> click `Interactive Import` (or `Quick Import`).
- - Radarr will match the movie title, create the proper Movie Name (Year) folder inside `/data/media/movies`, rename the file cleanly, remove the file from `torrents/movies`, and immediately notify Jellyfin and Bazarr.
+ - Browse to `/data/torrents/movies` -> click `Interactive Import` (or `Move Automatically`).
+ - Radarr should match the movie title, create the proper Movie Name (Year) folder inside `/data/media/movies`, rename the file cleanly, remove the file from `torrents/movies`, and immediately notify Jellyfin and Bazarr.
+ - If Radarr doesn't find the movie data:
+    - On the left go to `Movies` -> `Add New`
+    - Search for the Movie we want to add to the library
+    - Make sure to select the correct `Quality Profile` for the movie file
+    - Untick `Start search for missing movie` so that it doesn't try to download the movie from our index sources
+    - Click `Add Movie`
+    - Now we go to `Wanted` -> `Manual Import`
+    - Browse to `/data/torrents/movies` -> click `Interactive Import`
+    - Click the movie file we want to add
+    - Click the language to make sure we set it to `English`
+    - Set `Import Mode` to `Move` and `Choose Movie` then choose the movie library entry we just added -> `Import`
 
 For TV shows, the exact same workflow applies in Sonarr (:8989) using `MediaDrive\torrents\tv` -> `Wanted` -> `Manual Import`.
 
