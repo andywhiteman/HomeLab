@@ -549,6 +549,29 @@ If we have movie files to copy that we want Radarr to cleanly rename, organize i
 
 For TV shows, the exact same workflow applies in Sonarr (:8989) using `MediaDrive\torrents\tv` -> `Wanted` -> `Manual Import`.
 
+### Having multiple different editions of a movie (ie., Theatrical, Extended Editions).
+Jellyfin natively supports keeping multiple editions (like Theatrical and Extended) inside the same movie folder and lets us pick which version to play right from a dropdown menu before hitting Play.
+However, Radarr only tracks one file per movie—if we import a second copy through Radarr, Radarr will delete the first file as an "upgrade."
+
+**To Keep Both Versions (Theatrical + Extended) Safely**
+Let Radarr Import the Primary Copy First:
+Import the primary version (say, the Theatrical cut) through Radarr as normal. Radarr will create the folder, ie:
+`/data/media/movies/The Lord of the Rings The Fellowship of the Ring (2001)/`
+
+Place the Second Copy Manually into That Same Folder:
+Using a laptop's MediaDrive share (`\\media-server\MediaDrive\media\movies\<Movie Folder>`), copy the second file directly into that exact same movie folder and name both files using Jellyfin's official multi-version naming convention: `Movie Name (Year) - [Edition].ext` , ie:
+   - `The Lord of the Rings The Fellowship of the Ring (2001) - Theatrical Edition.mkv`
+   - `The Lord of the Rings The Fellowship of the Ring (2001) - Extended Edition.mkv`
+*Important rule: The filename before the `-` must match the folder name exactly, followed by a space, a hyphen, a space: ` - `, and the edition label you want to see on the TV App.*
+
+Now we MUST unmonitor the Movie in Radarr (Crucial Step!) in order o prevent Radarr from ever overwriting or deleting one of your versions if a new release pops up:
+ - Open the movie's page in Radarr (`http://192.168.178.101:7878`).
+ - Click the `Monitored` ribbon/bookmark icon at the top-left next to the movie title so it turns hollow/unmonitored.
+
+Now we scan the library in Jellyfin & choose the version to watch:
+ - In Jellyfin (`http://192.168.178.101:8096`), click the `...` menu on that movie -> `Refresh Metadata` (or run `Scan All Libraries` from `Dashboard`).
+ - Open the movie's detail page in Jellyfin (on web or the Smart TV) — we will now see a Version dropdown menu right above the Play button letting us switch between, ie. Theatrical and Extended Editions.
+
 
 # Media Server Quality of Life additions
 ## Jellyfin Plugins
